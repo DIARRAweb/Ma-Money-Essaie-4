@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Réclamations — MaliPay</title>
+
+<style>
+body { margin:0; font-family:Segoe UI; color:#111; }
+
+#bg-video {
+  position:fixed; inset:0;
+  width:100%; height:100%;
+  object-fit:cover;
+  z-index:-2;
+  filter:brightness(0.85);
+}
+
+body::before {
+  content:"";
+  position:fixed; inset:0;
+  background:linear-gradient(135deg, rgba(255,140,0,0.35), rgba(255,90,0,0.25));
+  z-index:-1;
+}
+
+header { text-align:center; font-size:26px; padding:18px; color:#ff9a00; font-weight:bold; }
+
+.card {
+  max-width:900px;
+  margin:18px auto;
+  background:rgba(255,255,255,0.9);
+  padding:18px;
+  border-radius:18px;
+  box-shadow:0 15px 35px rgba(0,0,0,0.35);
+}
+
+.user-card {
+  background:white;
+  padding:14px;
+  border-radius:14px;
+  margin-top:12px;
+}
+
+button {
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:none;
+  background:linear-gradient(45deg,#ff9a00,#ff6a00);
+  color:white;
+  margin-top:8px;
+}
+</style>
+</head>
+
+<body>
+
+<video autoplay muted loop id="bg-video">
+<source src="bg-admin.mp4">
+</video>
+
+<header>🚨 Réclamations</header>
+
+<div class="card">
+<div id="claimList"></div>
+</div>
+
+<div class="card">
+<button onclick="location.href='admin.html'">⬅ Retour</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
+
+const app = initializeApp({ databaseURL:"https://ma-money-2841e-default-rtdb.firebaseio.com" });
+const db = getDatabase(app);
+
+const claimList = document.getElementById("claimList");
+
+async function loadClaims(){
+  const snap = await get(ref(db,"claims"));
+  claimList.innerHTML = "";
+
+  Object.entries(snap.val() || {}).forEach(([historyKey,c])=>{
+
+    claimList.innerHTML += `
+    <div class="user-card">
+      🆔 Transaction ID : <b>${c.customID || historyKey}</b><br>
+      📱 ${c.phone || "—"}<br>
+      📝 ${c.message || "—"}<br>
+      🕒 ${c.date || ""}
+
+      <button onclick="resolveClaim('${historyKey}')">✔ Résoudre & Annuler transaction</button>
+    </div>`;
+  });
+}
+
+window.resolveClaim = async historyKey=>{
+
+  await update(ref(db,"history/"+historyKey), {
+    claimed:true,
+    cancelled:true,
+    status:"Annulée par admin"
+  });
+
+  await update(ref(db,"claims/"+historyKey), {
+    resolved:true,
+    processed:true
+  });
+
+  alert("✅ Réclamation traitée & transaction annulée !");
+  loadClaims();
+};
+
+loadClaims();
+</script>
+
+</body>
+</html>
